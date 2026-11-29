@@ -48,6 +48,9 @@ jobs:
       - name: Build Sibyl
         run: ufbt
 
+      - name: Check FAP footprint
+        run: python3 tools/check_fap_footprint.py dist/sibyl.fap
+
       - name: Upload .fap
         uses: actions/upload-artifact@v4
         with:
