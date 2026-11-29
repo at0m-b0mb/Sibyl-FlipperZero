@@ -79,7 +79,10 @@ extern const SubGhzProtocol subghz_protocol_keeloq;
 extern const SubGhzProtocol subghz_protocol_dooya;
 extern const SubGhzProtocol subghz_protocol_gate_tx;
 extern const SubGhzProtocol subghz_protocol_intertechno_v3;
+/* Present in Momentum builds, absent from the OFW 88.x firmware image. */
+#ifdef FW_ORIGIN_Momentum
 extern const SubGhzProtocol subghz_protocol_honeywell;
+#endif
 
 static const SubGhzProtocol* const sib_registry_items[] = {
     &subghz_protocol_princeton,
@@ -95,7 +98,9 @@ static const SubGhzProtocol* const sib_registry_items[] = {
     &subghz_protocol_dooya,
     &subghz_protocol_gate_tx,
     &subghz_protocol_intertechno_v3,
+#ifdef FW_ORIGIN_Momentum
     &subghz_protocol_honeywell,
+#endif
 };
 static const SubGhzProtocolRegistry sib_registry = {
     .items = sib_registry_items,
