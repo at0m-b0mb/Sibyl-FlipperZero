@@ -8,6 +8,7 @@
 #include <lib/subghz/receiver.h>
 #include <lib/subghz/subghz_worker.h>
 #include <lib/subghz/subghz_protocol_registry.h>
+#include <lib/subghz/types.h>
 #include <lib/subghz/protocols/base.h>
 
 #include <string.h>
@@ -58,6 +59,47 @@ const SibModPreset sib_mods[SIB_MOD_COUNT] = {
     {.label = "AM270", .preset = FuriHalSubGhzPresetOok270Async, .mod = SibModOok},
     {.label = "FM238", .preset = FuriHalSubGhzPreset2FSKDev238Async, .mod = SibModFsk},
     {.label = "FM476", .preset = FuriHalSubGhzPreset2FSKDev476Async, .mod = SibModFsk},
+};
+
+/* Only protocols whose object symbol is exported by the Momentum fap API.
+ * Referencing the SDK's global registry drags in all ~85 decoders (~50 KB of
+ * .text), which does not fit the largest free heap block on a 256 KB FAP
+ * device; this table carries the classes Sibyl exists to identify. Anything
+ * missing still classifies by timing fingerprint. */
+extern const SubGhzProtocol subghz_protocol_princeton;
+extern const SubGhzProtocol subghz_protocol_holtek;
+extern const SubGhzProtocol subghz_protocol_somfy_telis;
+extern const SubGhzProtocol subghz_protocol_somfy_keytis;
+extern const SubGhzProtocol subghz_protocol_came;
+extern const SubGhzProtocol subghz_protocol_came_twee;
+extern const SubGhzProtocol subghz_protocol_came_atomo;
+extern const SubGhzProtocol subghz_protocol_nice_flo;
+extern const SubGhzProtocol subghz_protocol_nice_flor_s;
+extern const SubGhzProtocol subghz_protocol_keeloq;
+extern const SubGhzProtocol subghz_protocol_dooya;
+extern const SubGhzProtocol subghz_protocol_gate_tx;
+extern const SubGhzProtocol subghz_protocol_intertechno_v3;
+extern const SubGhzProtocol subghz_protocol_honeywell;
+
+static const SubGhzProtocol* const sib_registry_items[] = {
+    &subghz_protocol_princeton,
+    &subghz_protocol_holtek,
+    &subghz_protocol_somfy_telis,
+    &subghz_protocol_somfy_keytis,
+    &subghz_protocol_came,
+    &subghz_protocol_came_twee,
+    &subghz_protocol_came_atomo,
+    &subghz_protocol_nice_flo,
+    &subghz_protocol_nice_flor_s,
+    &subghz_protocol_keeloq,
+    &subghz_protocol_dooya,
+    &subghz_protocol_gate_tx,
+    &subghz_protocol_intertechno_v3,
+    &subghz_protocol_honeywell,
+};
+static const SubGhzProtocolRegistry sib_registry = {
+    .items = sib_registry_items,
+    .size = COUNT_OF(sib_registry_items),
 };
 
 struct SibRadio {
@@ -314,7 +356,7 @@ SibRadio* sib_radio_alloc(ViewDispatcher* view_dispatcher, uint32_t burst_event)
     radio->session.rssi = -127;
 
     radio->environment = subghz_environment_alloc();
-    subghz_environment_set_protocol_registry(radio->environment, (void*)&subghz_protocol_registry);
+    subghz_environment_set_protocol_registry(radio->environment, (void*)&sib_registry);
     subghz_environment_set_nice_flor_s_rainbow_table_file_name(radio->environment, SIB_RT_NICE_FLOR_S);
     subghz_environment_set_came_atomo_rainbow_table_file_name(radio->environment, SIB_RT_CAME_ATOMO);
     subghz_environment_set_alutech_at_4n_rainbow_table_file_name(radio->environment, SIB_RT_ALUTECH_AT_4N);
