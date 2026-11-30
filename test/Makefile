@@ -14,11 +14,13 @@ CLASSIFY_SRC := host_classify_test.c ../helpers/sib_classify.c \
 LIBRARY_SRC  := host_library_test.c ../helpers/sib_library.c \
                 ../helpers/sib_classify.c ../helpers/sib_features.c
 TEXT_SRC     := host_text_test.c ../helpers/sib_text.c
+COVERAGE_SRC := host_protocol_coverage_test.c ../helpers/sib_library.c \
+                ../helpers/sib_classify.c ../helpers/sib_features.c
 
 MOCKUP_SRC   := host_mockup_dump.c ../helpers/sib_classify.c \
                 ../helpers/sib_library.c ../helpers/sib_features.c
 
-BINS := host_features_test host_classify_test host_library_test host_text_test
+BINS := host_features_test host_classify_test host_library_test host_text_test host_protocol_coverage_test
 
 .PHONY: all run clean
 all: run
@@ -31,6 +33,9 @@ host_classify_test: $(CLASSIFY_SRC) sib_gen.h sib_test.h ../helpers/sib_classify
 
 host_library_test: $(LIBRARY_SRC) sib_test.h ../helpers/sib_library.h
 	$(CC) $(CFLAGS) $(LIBRARY_SRC) -o $@
+
+host_protocol_coverage_test: $(COVERAGE_SRC) sib_test.h ../helpers/sib_library.h
+	$(CC) $(CFLAGS) $(COVERAGE_SRC) -o $@
 
 # Builds against test/stub/gui/canvas.h, so the font metric is known exactly.
 host_text_test: $(TEXT_SRC) sib_test.h stub/gui/canvas.h ../helpers/sib_text.h
@@ -47,6 +52,8 @@ run: $(BINS)
 	./host_classify_test
 	@echo
 	./host_library_test
+	@echo
+	./host_protocol_coverage_test
 	@echo
 	./host_text_test
 
