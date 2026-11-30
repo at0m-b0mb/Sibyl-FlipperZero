@@ -3,6 +3,24 @@
 All notable changes to Sibyl are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Out of Memory on Momentum at every launch.** `fap_libs=["subghz"]` linked
+  `libsubghz.a` into the fap, copying a decoder and an encoder for every protocol into the
+  binary (~70 KB of `.text`) and blowing the loader's largest-free-block limit. The
+  firmware exports its own protocol registry, so the library is no longer linked and the
+  whole registry is registered from firmware instead: `.text` 96,228 -> 16,032, sections
+  131,136 -> 31,247, and coverage goes up rather than down.
+- The 8 KiB thread stack was sized for pulse trains that live in heap structs; it is now
+  4 KiB.
+
+### Added
+
+- A CI gate on section footprint, linked protocol code and the manifest contract, plus a
+  host suite that requires a library row for every decodable firmware protocol.
+
 ## [1.1] - 2026-08-12
 
 ### Fixed
