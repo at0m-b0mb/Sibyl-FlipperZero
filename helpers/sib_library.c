@@ -377,6 +377,21 @@ static const SibProtoRow sib_protocols[] = {
     {"holtek", {SibClassUnknown, false, GATE | BELL | SOCK | SENS,
                 "Holtek encoder chip"}},
     {"phoenix", {SibClassUnknown, false, GATE | SOCK, "Phoenix encoder"}},
+
+    /* -------- added with full registry coverage -------- */
+    {"binraw", {SibClassUnknown, false, GATE | SOCK | SENS, "BinRAW capture - no protocol"}},
+    {"cham", {SibClassGateRemote, true, GATE, "Cham_Code - Chamberlain-clone opener"}},
+    {"clemsa", {SibClassGateRemote, true, GATE, "Clemsa - gate automation"}},
+    {"elplast", {SibClassGateRemote, true, GATE, "Elplast - gate remote"}},
+    {"feron", {SibClassGateRemote, true, GATE | BELL, "Feron - gate/doorbell remote"}},
+    {"hay21", {SibClassUnknown, false, GATE | SOCK | SENS, "Hay21 - fixed-code remote"}},
+    {"ido", {SibClassGateRemote, true, GATE, "iDo 117/111 - Nice gate remote"}},
+    {"legrand", {SibClassGateRemote, true, GATE | SOCK, "Legrand - gate/socket remote"}},
+    {"mastercode", {SibClassGateRemote, true, GATE, "Linear Mastercode - gate/garage"}},
+    {"revers_rb2", {SibClassUnknown, false, GATE | BLND, "Revers RB2 - fixed-code remote"}},
+    {"roger", {SibClassGateRemote, true, GATE, "Roger - gate automation"}},
+    {"x10", {SibClassSocket, true, SOCK, "X10 - mains module"}},
+    {"raw", {SibClassUnknown, false, GATE | SOCK | SENS, "RAW capture - no protocol"}},
 };
 
 #define SIB_PROTOCOL_COUNT (sizeof(sib_protocols) / sizeof(sib_protocols[0]))
