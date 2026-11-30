@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Fail when a .fap cannot launch on Momentum, or claims the wrong contract.
 
@@ -14,9 +13,9 @@ Three independent launch gates are checked:
    protocol object may be defined in the fap; if one is, libsubghz.a got linked
    again and every decoder and encoder comes with it.
 
-3. Manifest. The app must be built for API 87.1 / target 7 and ask for at most
-   4 KiB of stack; 8 KiB was the original value and left too little of the FAP
-   heap for the app's own view models.
+3. Manifest. The app must be built for API 87.1 or newer / target 7 and ask for
+   at most 4 KiB of stack; 8 KiB was the original value and left too little of
+   the FAP heap for the app's own view models.
 
 FAPs are relocatable ELFs whose only allocatable sections are .text, .rodata,
 .data and .bss (targets/f7/application_ext.ld), so those are what we measure.
@@ -27,12 +26,13 @@ import struct
 import subprocess
 import sys
 
-# Measured on mntm-012, API 87.1 after the registry change and the library rows:
-# text 16_032, rodata 15_819, alloc 31_851, stack 4_096. Every limit is the
-# measurement plus 4 percent, rounded down.
-TEXT_LIMIT = 16_673
-RODATA_LIMIT = 16_451
-TOTAL_LIMIT = 33_125
+# Measured, alloc total = text + rodata. OFW compiles a little larger than
+# Momentum for the same source, so each SDK gets its own budget; every limit is
+# the measurement plus 4 percent, rounded down. Unknown APIs get the looser one.
+PROFILES = {
+    (87, 1): (16_673, 16_451, 33_125),  # text 16_032, rodata 15_819, alloc 31_851
+}
+FALLBACK = (19_044, 16_909, 35_953)  # OFW 88.5: text 18_312, rodata 16_259, alloc 34_571
 STACK_LIMIT = 4_096
 API_MINOR = 1
 API_MAJOR = 87
@@ -78,38 +78,22 @@ def main(path):
     sections = section_table(path)
     failures = []
 
-    for name, limit in ((".text", TEXT_LIMIT), (".rodata", RODATA_LIMIT)):
-        entry = sections.get(name)
-        if entry is None:
-            failures.append(f"{name}: missing")
-        elif entry[1] > limit:
-            failures.append(f"{name}: {entry[1]} > {limit} bytes before the +1024 loader margin")
-        else:
-            print(f"ok   {name}: {entry[1]} <= {limit}")
-
-    total = sum(sections.get(name, (0, 0))[1] for name in GAUGED)
-    if total > TOTAL_LIMIT:
-        failures.append(f"alloc total: {total} > {TOTAL_LIMIT}")
-    else:
-        print(f"ok   alloc total: {total} <= {TOTAL_LIMIT}")
-
-    linked = linked_protocol_symbols(path)
-    if linked:
-        failures.append(
-            f"protocol code linked: {len(linked)} symbols, first {linked[0]}"
-        )
-    else:
-        print("ok   no protocol code linked")
-
     meta = sections.get(".fapmeta")
+    manifest = None
     if meta is None or meta[1] < 16:
         failures.append(".fapmeta: missing or short")
     else:
         with open(path, "rb") as fap:
             fap.seek(meta[0])
-            header = fap.read(16)
-        magic, _version, api_minor, api_major, target, stack = struct.unpack(
-            "<IIHHHH", header
+            manifest = struct.unpack("<IIHHHH", fap.read(16))
+
+    if manifest is None:
+        text_limit, rodata_limit, total_limit = FALLBACK
+        print(f"ok   .fapmeta: unreadable, using fallback budget {FALLBACK}")
+    else:
+        magic, _version, api_minor, api_major, target, stack = manifest
+        text_limit, rodata_limit, total_limit = PROFILES.get(
+            (api_major, api_minor), FALLBACK
         )
         if magic != FAP_MANIFEST_MAGIC:
             failures.append(f".fapmeta: bad magic 0x{magic:08x}")
@@ -122,7 +106,31 @@ def main(path):
         elif stack > STACK_LIMIT:
             failures.append(f".fapmeta: stack {stack} > {STACK_LIMIT}")
         else:
-            print(f"ok   .fapmeta: api {api_major}.{api_minor}, target {target}, stack {stack}")
+            print(
+                f"ok   .fapmeta: api {api_major}.{api_minor}, target {target}, "
+                f"stack {stack}, budget {text_limit}/{rodata_limit}/{total_limit}"
+            )
+
+    for name, limit in ((".text", text_limit), (".rodata", rodata_limit)):
+        entry = sections.get(name)
+        if entry is None:
+            failures.append(f"{name}: missing")
+        elif entry[1] > limit:
+            failures.append(f"{name}: {entry[1]} > {limit} bytes before the +1024 loader margin")
+        else:
+            print(f"ok   {name}: {entry[1]} <= {limit}")
+
+    total = sum(sections.get(name, (0, 0))[1] for name in GAUGED)
+    if total > total_limit:
+        failures.append(f"alloc total: {total} > {total_limit}")
+    else:
+        print(f"ok   alloc total: {total} <= {total_limit}")
+
+    linked = linked_protocol_symbols(path)
+    if linked:
+        failures.append(f"protocol code linked: {len(linked)} symbols, first {linked[0]}")
+    else:
+        print("ok   no protocol code linked")
 
     if failures:
         print(f"FAIL {path}")
